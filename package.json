@@ -1,0 +1,8 @@
+{
+  "name": "tareas-crud",
+  "version": "1.0.0",
+  "description": "CRUD de tareas con Node.js y Express (practica de Git Flow)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.19.2" }
+}
