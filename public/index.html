@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tareas CRUD</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input { padding: .5rem; flex: 1; }
+    button { padding: .5rem .8rem; cursor: pointer; }
+    li { display: flex; gap: .5rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #ddd; }
+    li span { flex: 1; }
+    .hecha { text-decoration: line-through; color: #888; }
+    ul { list-style: none; padding: 0; }
+    #error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Mis tareas</h1>
+  <form id="form">
+    <input id="titulo" placeholder="Titulo de la tarea">
+    <input id="descripcion" placeholder="Descripcion (opcional)">
+    <button>Agregar</button>
+  </form>
+  <p id="error"></p>
+  <ul id="lista"></ul>
+
+  <script>
+    const API = '/api/tasks';
+    const lista = document.getElementById('lista');
+    const error = document.getElementById('error');
+
+    async function cargar() {
+      const tareas = await (await fetch(API)).json();
+      lista.innerHTML = '';
+      tareas.forEach((t) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<input type="checkbox" ${t.completada ? 'checked' : ''}>
+          <span class="${t.completada ? 'hecha' : ''}"><b></b> <small></small></span>
+          <button data-a="editar">Editar</button><button data-a="borrar">Borrar</button>`;
+        li.querySelector('b').textContent = t.titulo;
+        li.querySelector('small').textContent = t.descripcion;
+        li.querySelector('input').onchange = (e) => actualizar(t.id, { completada: e.target.checked });
+        li.querySelector('[data-a=editar]').onclick = () => {
+          const nuevo = prompt('Nuevo titulo:', t.titulo);
+          if (nuevo !== null) actualizar(t.id, { titulo: nuevo });
+        };
+        li.querySelector('[data-a=borrar]').onclick = async () => {
+          await fetch(`${API}/${t.id}`, { method: 'DELETE' });
+          cargar();
+        };
+        lista.appendChild(li);
+      });
+    }
+
+    async function actualizar(id, datos) {
+      const r = await fetch(`${API}/${id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos),
+      });
+      error.textContent = r.ok ? '' : (await r.json()).error;
+      cargar();
+    }
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await fetch(API, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titulo: titulo.value, descripcion: descripcion.value }),
+      });
+      error.textContent = r.ok ? '' : (await r.json()).error;
+      if (r.ok) { titulo.value = ''; descripcion.value = ''; }
+      cargar();
+    };
+
+    cargar();
+  </script>
+</body>
+</html>
